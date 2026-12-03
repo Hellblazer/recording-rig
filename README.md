@@ -178,7 +178,7 @@ Surfaces. Claude.app merged Chat and Cowork into one tab, "Unified Claude" ([doc
 
 What a live run on 18.19841.1 (Claude-Rig profile, `desktopHome` unset) showed: the `Claude` radio and the `Write your prompt to Claude` composer resolved, `rig_checkpoint` and `rig_turn_end` reached the bridge in both runs (a chat tutorial and a file task), the validator passed on the tutorial run (the file-task run failed only on a `must_contain` that cannot match on the bridge route; that assertion has since been removed from the spec and the run has not been repeated), a file task raised no folder picker or permission dialog (the file lived in the session's cloud workspace), and no `audit.jsonl` was written. That is one run each, not a repeated-run result; RDR-001's intermittent bridge-drop finding (the `remoteMcpServersConfig` race) is kept as history for pre-Unified builds and has not been re-measured. **Not verified:** a Code → Claude hop, `rig_ask` gates on the `claude` surface, a second step in the same tab, and repeated runs.
 
-This targets Claude.app **18.19841.1** (the build the selectors were read from). Earlier builds are not supported by the shipped files: see the CHANGELOG for what they need. The `claude` recordings below (a greeting and a file task) were re-recorded on 18.19841.1 and cropped to the conversation; the Code recording predates Unified Claude (Code on 18.19841.1 is GH #59).
+This targets Claude.app **18.19841.1** (the build the selectors were read from). Earlier builds are not supported by the shipped files: see the CHANGELOG for what they need. The `claude` recordings below (a greeting and a file task) were re-recorded on 18.19841.1 and cropped to the conversation; the Code recording predates Unified Claude (Code on 18.19841.1 is GH #59) and was cropped in place.
 
 **Claude, greeting** (`examples/desktop-chat.json`, `mcp-bridge`):
 
@@ -248,7 +248,8 @@ Desktop-specific behavior:
   `{"left": "22%"}` so the GIF shows the conversation and not the sidebar, which lists the
   account's recent chats and name; at the 1280-point windows they use (a 2560 px capture) the
   sidebar's right edge is at 560 px, 21.875%. A cropped `.mp4` is re-encoded (H.264, CRF 18)
-  instead of stream-copied, and a malformed crop fails before the recording starts.
+  instead of stream-copied. A malformed crop fails before the recording starts; a well-formed inset
+  larger than the frame fails at render, after the recording, and the raw `.mov` is kept.
 - **Soft miss**: if the model produces output but never calls `rig_turn_end`, the run still
   completes (synthesized fallback + GIF) and is recorded in
   `~/Library/Application Support/recording-rig/quality.jsonl`. `bin/doctor.sh` warns when the
