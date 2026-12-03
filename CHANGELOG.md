@@ -39,7 +39,8 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
     Claude are not otherwise supported. To drive one, restore the earlier `chat` and `cowork` entries
     from git history (the `Chat and Cowork` radio, then a `Chat` or `Cowork` radio by title) **and** set
     `coordination: "agent-transcript-tail"` in the spec (it applies to every step), since `cowork` no longer
-    defaults to it.
+    defaults to it. That route refuses required checkpoints at preflight, so set `required: false` in a
+    spec such as `examples/desktop-cowork.json` before running it there.
 
 ### Fixed
 - **The Desktop chat tutorial wrote section 1 twice** (GH #57 live run): the model wrote it, called

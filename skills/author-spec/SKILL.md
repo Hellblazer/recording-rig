@@ -92,7 +92,7 @@ Validation runs against the **transcript JSONL**, not a cast.
 
 1. **Session name.** Same rule as CLI (`[A-Za-z0-9._-]+`).
 
-2. **Surface** — pick one; each pins a coordination provider. Claude.app 18.19841.1+ has two
+2. **Surface** — pick one; each pins a coordination provider. Claude.app 18.19841.1 (the build these selectors were read from) has two
    (Chat and Cowork merged into one "Unified Claude" tab, GH #57):
    - **claude** → provider `mcp-bridge`. Required checkpoints verified in a live run on
      18.19841.1; gates (`rig_ask`) are expected to work but are not yet verified there. `chat`

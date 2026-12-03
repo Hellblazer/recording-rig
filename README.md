@@ -176,7 +176,7 @@ enabled** in the `Claude-Rig` profile (see `docs/design.md`).
 
 Surfaces. Claude.app merged Chat and Cowork into one tab, "Unified Claude" ([docs](https://claude.com/docs/third-party/claude-desktop/unified-claude)). It is on by default, but the docs tie it to the `desktopHome` setting (an admin switch) and to a Mac that can run Cowork's VM; without the VM, or with `desktopHome` set, the old split may still apply. The rig has two Desktop surfaces, `claude` (the `Claude` mode tab) and `code`, both on the `mcp-bridge`. `chat` and `cowork` stay accepted in specs as aliases of `claude`.
 
-What a live run on 18.19841.1 (Claude-Rig profile, `desktopHome` unset) showed: the `Claude` radio and the `Write your prompt to Claude` composer resolved, `rig_checkpoint` and `rig_turn_end` reached the bridge and the validator passed in both runs (a chat tutorial and a file task), a file task raised no folder picker or permission dialog (the file lived in the session's cloud workspace), and no `audit.jsonl` was written. That is one run each, not a repeated-run result; RDR-001's intermittent bridge-drop finding (the `remoteMcpServersConfig` race) is kept as history for pre-Unified builds and has not been re-measured. **Not verified:** a Code → Claude hop, `rig_ask` gates on the `claude` surface, a second step in the same tab, and repeated runs.
+What a live run on 18.19841.1 (Claude-Rig profile, `desktopHome` unset) showed: the `Claude` radio and the `Write your prompt to Claude` composer resolved, `rig_checkpoint` and `rig_turn_end` reached the bridge in both runs (a chat tutorial and a file task), the validator passed on the tutorial run (the file-task run failed only on a `must_contain` that cannot match on the bridge route; that assertion has since been removed from the spec and the run has not been repeated), a file task raised no folder picker or permission dialog (the file lived in the session's cloud workspace), and no `audit.jsonl` was written. That is one run each, not a repeated-run result; RDR-001's intermittent bridge-drop finding (the `remoteMcpServersConfig` race) is kept as history for pre-Unified builds and has not been re-measured. **Not verified:** a Code → Claude hop, `rig_ask` gates on the `claude` surface, a second step in the same tab, and repeated runs.
 
 This targets Claude.app **18.19841.1** (the build the selectors were read from). Earlier builds are not supported by the shipped files: see the CHANGELOG for what they need. The recordings below predate Unified Claude, so their Chat and CoWork labels are historical.
 
@@ -274,7 +274,8 @@ Desktop-specific behavior:
   top-left `Mode` radio group holds `Claude` and `Code`, one press each (`chat` and `cowork` resolve
   to `claude`). The file carries one build's locators, not alternatives, so 1.46388 and earlier need
   the previous entries (a `Chat and Cowork` radio, then a `Chat` or `Cowork` radio by title) from the
-  git history (GH #57).
+  git history, plus `coordination: "agent-transcript-tail"` in a CoWork spec, since `cowork` no
+  longer defaults to it (GH #57).
 
 A one-turn Chat tutorial that explains the backend from inside the app, recorded with
 [`test-runs/tutorial-desktop-chat.json`](test-runs/tutorial-desktop-chat.json) (three ordered

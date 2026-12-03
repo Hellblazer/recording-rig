@@ -175,8 +175,8 @@ function validateBridgeTranscript(dataPath, spec, extraFailures) {
 // GH #57): the pre-Unified CoWork route. On pre-Unified builds the bridge tools
 // were dropped on CoWork (RDR-001's remoteMcpServersConfig race), so
 // rig_checkpoint / rig_turn_end never appeared; that finding is kept as history.
-// A live run on 18.19841.1 saw the bridge reach a claude-tab session, which is why
-// no default surface selects this provider now. Validate against the host-side
+// After a live run on 18.19841.1 saw the bridge reach a claude-tab session,
+// no default surface selects this provider. Validate against the host-side
 // Claude-Agent-SDK transcript audit.jsonl (RDR-001 §Technical Design, amended
 // 2026-05-25), whose explicit {"type":"result"} line is the turn-end. dataPath is
 // that audit.jsonl. Required checkpoints are rejected at preflight for this
