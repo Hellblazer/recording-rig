@@ -7,7 +7,28 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- **`desktop.render.crop`: crop the Desktop `.mp4` and `.gif` to the conversation.** Optional insets
+  (`left`, `top`, `right`, `bottom`; whole pixels or a percent string such as `"22%"`) that
+  `bin/render-webm.sh` applies through ffmpeg's `crop` filter (`RENDER_CROP_FILTER`, built by
+  `lib/render-crop.sh`). The raw `.mov` stays uncropped; a cropped `.mp4` is re-encoded instead of
+  stream-copied; a malformed crop fails in `record.sh`'s preflight. The five README Desktop specs
+  crop `left: "22%"` so the sidebar (recent chat titles, account name) is not published. Preflight
+  refuses malformed values; a well-formed inset larger than the frame (`left: 5000`) passes it and
+  fails at render, after the recording, with the raw `.mov` kept.
+  `test-runs/tutorial-desktop-chat.json` also tightens its prompt: no opening line before section 1,
+  nothing after section 3, each section's sentence before its checkpoint, no mention of checkpoints.
+
 ### Changed
+
+- **README Desktop GIFs re-recorded on Claude.app 18.19841.1** (tutorial, Claude greeting, Claude
+  file task), cropped to the conversation with `desktop.render.crop`. The tutorial and greeting
+  prompts now have the model write its reply first and call the bridge tools after it (calling
+  `rig_checkpoint` between sections made the app show a section twice); every re-recorded prompt
+  says nothing about loading the tools. The Code and tiers GIFs are still pre-Unified recordings,
+  cropped in place to drop the sidebar: Code on 18.19841.1 opens the last-used folder and has no
+  bridge tools (GH #59).
 
 - **BREAKING: the Desktop backend targets Claude.app 18.19841.1 (Unified Claude)** (GH #57). Chat
   and Cowork are one tab ([Unified Claude](https://claude.com/docs/third-party/claude-desktop/unified-claude));

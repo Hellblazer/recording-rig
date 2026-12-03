@@ -18,7 +18,8 @@
       { "name": "wrote-shared", "required": true },
       { "name": "narrated", "required": true }
     ],
-    "trusted_folders": ["/tmp/rig-tiers-demo"]
+    "trusted_folders": ["/tmp/rig-tiers-demo"],
+    "render": { "crop": { "left": "22%" } }
   },
   "validate": {
     "must_not_contain": []

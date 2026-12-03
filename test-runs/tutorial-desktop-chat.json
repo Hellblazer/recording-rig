@@ -3,9 +3,9 @@
   "backend": "desktop",
   "surface": "claude",
   "agent": {
-    "command": "We are recording a one-minute tutorial about the desktop backend of a tool called recording-rig, which records Claude Desktop sessions as GIFs. Present it as three sections. Each section is a bold title followed by exactly ONE plain sentence. Write each section exactly once: write section N, then call the rig_checkpoint tool with the name given in brackets, then continue with the next section. Never repeat or restate a section you have already written, and do not write a section's text again after calling its checkpoint. Keep the whole reply short enough to fit on one screen.\n\n1. 'What gets recorded' [section-1]: the tool drives this Claude Desktop window through macOS accessibility and captures the window with ScreenCaptureKit, so nothing is scraped from the screen.\n\n2. 'How the driver knows you are done' [section-2]: the model reports progress through the Recording Rig Bridge tools, rig_checkpoint for a named milestone and rig_turn_end when the turn is finished, so the driver never guesses from the UI.\n\n3. 'How the GIF earns its place' [section-3]: a GIF renders only if the bridge transcript holds every required checkpoint in order and ends with rig_turn_end, so a session that quietly went wrong never publishes.\n\nAfter section 3, write the single line TUTORIAL_COMPLETE and then call the rig_turn_end tool."
+    "command": "Reply with exactly three sections and nothing else: no introduction before the first, no closing line or summary after the third, and no mention of checkpoints or tools. Each section is a bold title on its own line, then ONE plain sentence. Write all three sections first, in one block, each exactly once. Keep it to one screen.\n\n1. 'What gets recorded' [section-1]: the tool drives this Claude Desktop window through macOS accessibility and captures the window with ScreenCaptureKit, so nothing is scraped from the screen.\n\n2. 'How the driver knows you are done' [section-2]: the model reports progress through the Recording Rig Bridge tools, rig_checkpoint for a named milestone and rig_turn_end when the turn is finished, so the driver never guesses from the UI.\n\n3. 'How the GIF earns its place' [section-3]: a GIF renders only if the bridge transcript holds every required checkpoint in order and ends with rig_turn_end, so a session that quietly went wrong never publishes.\n\nWhen all three sections are written, call the rig_checkpoint tool three times in order with the bracketed names (section-1, section-2, section-3), then call the rig_turn_end tool, and write nothing more."
   },
-  "system_prompt_prologue": "First, load the Recording Rig Bridge tools (rig_checkpoint, rig_turn_end) so they are available. Then do the task below exactly as written: write each section once, call rig_checkpoint with the bracketed name right after that section, never repeat a section, and as your final step call the rig_turn_end tool.",
+  "system_prompt_prologue": "First, load the Recording Rig Bridge tools (rig_checkpoint, rig_turn_end) so they are available; say nothing about it. Then do the task below exactly as written. Your reply is one block of text holding only the three sections, written once: the first words are the first section's title and the last words are the third section's sentence. Call no tool until all three sections are written. Never mention checkpoints or tools in the reply.",
   "desktop": {
     "checkpoints": [
       {
@@ -20,7 +20,12 @@
         "name": "section-3",
         "required": true
       }
-    ]
+    ],
+    "render": {
+      "crop": {
+        "left": "22%"
+      }
+    }
   },
   "gates": [],
   "validate": {

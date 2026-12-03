@@ -21,6 +21,8 @@ source "$HERE/lib/trusted-folders.sh"
 source "$HERE/lib/competing-claude.sh"
 # shellcheck disable=SC1091
 source "$HERE/lib/stage-manager.sh"
+# shellcheck disable=SC1091
+source "$HERE/lib/render-crop.sh"
 
 # Dedicated tmux socket per session so the rig:
 # (a) doesn't pollute the user's normal tmux server,
@@ -115,6 +117,11 @@ else
   # before the recording runs, not after (review rr-2pp.3.3 #1).
   [[ -x "$HERE/bin/render-webm.sh" ]] || {
     echo "record: bin/render-webm.sh missing (rr-2pp.3.2)" >&2; exit 2; }
+  # desktop.render.crop (optional): validate and build the ffmpeg crop filter now, so
+  # a malformed crop fails before the recording runs, not after (the render only
+  # happens on validate-pass). Empty = no crop.
+  RENDER_CROP_FILTER="$(render_crop_filter "$SPEC")" || exit 2
+  export RENDER_CROP_FILTER
   # Every gate's for_command (when present) must name a real command, else the
   # bridge would silently match ANY command (scope-broadening). Fail loud.
   bad_fc=$(jq -r '
