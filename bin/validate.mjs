@@ -16,12 +16,13 @@
 //
 // Desktop has two transcript sources, chosen by the surface's coordination
 // provider (mirrors lib/coordination.sh):
-//   - mcp-bridge (Chat/Code): the bridge transcript. Every required:true
+//   - mcp-bridge (Claude/Code; chat and cowork alias claude): the bridge transcript. Every required:true
 //     checkpoint (spec.desktop.checkpoints[]) must appear in spec-declared order
 //     (matched against rig_checkpoint entries by args.name); the last call must
 //     be rig_turn_end.
-//   - agent-transcript-tail (CoWork): the Agent-SDK transcript audit.jsonl. The
-//     bridge tools are dropped here, so turn-end is the explicit {"type":"result"}
+//   - agent-transcript-tail (only via an explicit spec.coordination now; it was
+//     the CoWork default before GH #57): the Agent-SDK transcript audit.jsonl. The
+//     bridge tools were dropped there (pre-Unified builds), so turn-end is the explicit {"type":"result"}
 //     line (a clean close requires is_error !== true); required checkpoints are
 //     rejected at preflight (rr-2pp.5.4), so only must_* text modes apply.
 // An optional .mov is a WARN-only ffprobe sanity check (never gates the GIF).
@@ -81,19 +82,19 @@ function cleanCast(s) {
 
 // Desktop coordination provider for one surface — mirrors lib/coordination.sh
 // coordination_provider_for_surface (the RDR-locked map): an explicit
-// spec.coordination wins; otherwise cowork -> agent-transcript-tail, chat/code ->
-// mcp-bridge.
+// spec.coordination wins; otherwise every surface -> mcp-bridge. claude is the
+// Unified Claude tab (18.19841.1, GH #57); chat and cowork are aliases of it, so
+// cowork no longer maps to agent-transcript-tail.
 function providerFor(surface, coordination) {
   const explicit = coordination ?? "auto";
   if (explicit && explicit !== "auto") return explicit;
-  if (surface === "cowork") return "agent-transcript-tail";
-  // chat/code -> mcp-bridge. An unrecognized surface defaults to mcp-bridge:
+  // An unrecognized surface defaults to mcp-bridge:
   // acceptable because record.sh's preflight resolves+validates the surface via
   // coordination_provider_for_surface (which fails loud) before launch. But warn
   // here so a spec that somehow reaches the validator with a bad surface is not
   // silently bridge-validated — and so this map can't silently drift from the
   // bash one without a signal.
-  if (surface !== "chat" && surface !== "code") {
+  if (!["claude", "chat", "cowork", "code"].includes(surface)) {
     console.error(`[validate] WARN: unrecognized surface '${surface}' — defaulting to mcp-bridge validation`);
   }
   return "mcp-bridge";
@@ -101,7 +102,7 @@ function providerFor(surface, coordination) {
 
 // Does this (possibly multi-surface) spec use the bridge for ANY step? Mirrors
 // record.sh's USED_BRIDGE (rr-u07): if so, the bridge transcript is the validate
-// target — it carries those steps' checkpoints + rig_turn_end (e.g. the Code/Chat
+// target — it carries those steps' checkpoints + rig_turn_end (e.g. the Code/Claude
 // steps of the tier demo). Only when EVERY step is agent-transcript-tail do we
 // validate the audit.jsonl. The surface list comes from steps[] when present,
 // else the single legacy top-level surface.
@@ -112,7 +113,7 @@ function desktopUsesBridge(s) {
   return surfaces.some((surface) => providerFor(surface, s.coordination) === "mcp-bridge");
 }
 
-// mcp-bridge surfaces (Chat / Code): the bridge transcript is NDJSON, one
+// mcp-bridge surfaces (claude, code): the bridge transcript is NDJSON, one
 // {ts,tool,args,result,session} per call (bridge/server.js). Structured JSON, so
 // NO cleanCast — sidesteps the ghost-text gotcha. A MISSING transcript means the
 // bridge was never reached. Returns the text corpus; pushes hard failures
@@ -170,14 +171,17 @@ function validateBridgeTranscript(dataPath, spec, extraFailures) {
   return lines.join("\n");
 }
 
-// agent-transcript-tail surfaces (CoWork, + Code recovery): the bridge tools are
-// dropped on CoWork (the remoteMcpServersConfig race), so rig_checkpoint /
-// rig_turn_end never appear. Validate against the host-side Claude-Agent-SDK
-// transcript audit.jsonl (RDR-001 §Technical Design, amended 2026-05-25), whose
-// explicit {"type":"result"} line is the turn-end. dataPath is that audit.jsonl.
-// Required checkpoints are rejected at preflight for this provider
-// (rr-2pp.5.4 coordination_preflight_gates), so none are enforced here; the
-// must_* text assertions carry CoWork's validation.
+// agent-transcript-tail (reached only by an explicit spec `coordination` since
+// GH #57): the pre-Unified CoWork route. On pre-Unified builds the bridge tools
+// were dropped on CoWork (RDR-001's remoteMcpServersConfig race), so
+// rig_checkpoint / rig_turn_end never appeared; that finding is kept as history.
+// After a live run on 18.19841.1 saw the bridge reach a claude-tab session,
+// no default surface selects this provider. Validate against the host-side
+// Claude-Agent-SDK transcript audit.jsonl (RDR-001 §Technical Design, amended
+// 2026-05-25), whose explicit {"type":"result"} line is the turn-end. dataPath is
+// that audit.jsonl. Required checkpoints are rejected at preflight for this
+// provider (rr-2pp.5.4 coordination_preflight_gates), so none are enforced here;
+// the must_* text assertions carry its validation.
 function validateAgentTranscript(dataPath, extraFailures) {
   let raw;
   try {
@@ -217,11 +221,26 @@ const extraFailures = [];
 
 if (backend === "desktop") {
   // Pick how to read the transcript at dataPath from the surface's coordination
-  // provider: mcp-bridge surfaces (Chat/Code) produce the bridge transcript;
-  // agent-transcript-tail (CoWork) produces the Agent-SDK audit.jsonl.
-  text = desktopUsesBridge(spec)
+  // provider: mcp-bridge surfaces (claude, code) produce the bridge transcript;
+  // an explicit agent-transcript-tail override produces the Agent-SDK audit.jsonl.
+  const usesBridge = desktopUsesBridge(spec);
+  text = usesBridge
     ? validateBridgeTranscript(dataPath, spec, extraFailures)
     : validateAgentTranscript(dataPath, extraFailures);
+
+  // GH #57: the bridge transcript is tool calls (names, args, results), never the
+  // model's reply text. A must_* assertion on a reply string therefore cannot pass
+  // on this route (a live file task failed `must_contain: ["notes.txt"]` while its
+  // checkpoint and turn-end arrived). WARN only: a string that appears in a tool
+  // call (a checkpoint name) still works, but a required checkpoint is the
+  // reliable assertion here.
+  if (usesBridge && (must.length || mustInOrder.length || mustNot.length)) {
+    console.error(
+      "[validate] WARN: this run is validated against the bridge transcript, which carries tool calls " +
+        "(names, args, results) and not the model's reply text; must_contain / must_contain_in_order / " +
+        "must_not_contain match that tool-call text only. Assert with required checkpoints instead.",
+    );
+  }
 
   // Optional .mov sanity — WARN only, never gates the GIF (the bead is explicit).
   if (movPath) {

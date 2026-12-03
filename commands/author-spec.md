@@ -15,9 +15,9 @@ the real Claude.app), then branches:
   PostToolUse capture + companion env (two-pane), and validation assertions (checked to be
   agent-output, not prompt-echo).
 - **Desktop** — a hard gate on a fresh surface probe cache first, then surface
-  (chat/code/cowork) and its coordination provider, the agent command, a
-  `system_prompt_prologue` starter (chat/code must load the bridge tools first),
-  `desktop.checkpoints[]`, gates (chat/code only — refused on cowork), Code trusted-folder
+  (claude/code; chat and cowork alias claude) and its coordination provider, the agent command, a
+  `system_prompt_prologue` starter (must load the bridge tools first),
+  `desktop.checkpoints[]`, gates (refused only under a forced agent-transcript-tail), Code trusted-folder
   seeding, and transcript-based validation.
 
 Writes a complete, valid spec the user can immediately run with `/recording-rig:record`.

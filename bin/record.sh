@@ -324,8 +324,9 @@ if [[ "$BACKEND" == "desktop" ]]; then
   echo "[rig] desktop: active-session=$SESSION rig-config=$RIG_CONFIG_OUT"
 
   # Coordination provider per surface (RDR-001 §Technical Design, amended
-  # 2026-05-25): Chat/Code -> mcp-bridge (the sentinel watch below, unchanged);
-  # CoWork -> agent-transcript-tail (audit.jsonl {type:result}). surface is a
+  # 2026-05-25): claude (aliases chat, cowork) and code -> mcp-bridge (the
+  # sentinel watch below, unchanged); agent-transcript-tail (audit.jsonl
+  # {type:result}) only via an explicit spec `coordination` (GH #57). surface is a
   # TOP-LEVEL spec field (matches SpecReader.swift); coordination defaults to auto.
   COORD_OVERRIDE=$(jq -r '.coordination // "auto"' "$SPEC" 2>/dev/null || echo "auto")
   LAMS_ROOT="$CLAUDE_RIG_DIR/local-agent-mode-sessions"
@@ -375,7 +376,7 @@ if [[ "$BACKEND" == "desktop" ]]; then
   # desktop.trusted_folders into the profile config so local-agent-mode does not
   # gate on the per-folder trust dialog mid-recording. Done BEFORE launch so the
   # app reads the seeded value at startup. Seeded unconditionally: the key is
-  # ignored by the Chat/CoWork surfaces, so there is no need to branch on surface.
+  # ignored by the claude surface, so there is no need to branch on surface.
   mapfile -t TRUSTED_FOLDERS < <(jq -r '(.desktop.trusted_folders // [])[]' "$SPEC" 2>/dev/null || true)
   if (( ${#TRUSTED_FOLDERS[@]} > 0 )); then
     if trusted_folders_seed "$CLAUDE_RIG_DIR/config.json" "${TRUSTED_FOLDERS[@]}"; then
@@ -549,9 +550,9 @@ if [[ "$BACKEND" == "desktop" ]]; then
 
   # Validate target (rr-u07). If ANY step used the bridge, validate the bridge
   # transcript — it carries those steps' checkpoints + rig_turn_end (for the
-  # multi-surface tier demo: the Code/Chat steps). Only when EVERY step is
-  # agent-transcript-tail do we validate the last step's audit.jsonl (the
-  # single-surface CoWork case, unchanged). Captured BEFORE branching so every
+  # multi-surface tier demo: the Code/Claude steps). Only when EVERY step is
+  # agent-transcript-tail (an explicit `coordination` override since GH #57) do
+  # we validate the last step's audit.jsonl. Captured BEFORE branching so every
   # desktop run lands one quality.jsonl entry.
   VALIDATE_INPUT="$TRANSCRIPT_OUT"
   if (( USED_BRIDGE == 0 )); then

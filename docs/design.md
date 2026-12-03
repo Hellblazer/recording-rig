@@ -161,7 +161,7 @@ Things that **don't** work and have been ruled out:
 
 ## Desktop backend (Claude.app / Claude-Rig)
 
-The CLI rig's determinism rests on two affordances Claude Code gives and the Claude *desktop app* does **not**: lifecycle hooks (`--settings`) and a PTY. The desktop backend (`backend: "desktop"`, macOS only) records the desktop app's Chat, Code, and CoWork surfaces, where neither exists. It is strictly additive — every desktop change lives inside the `backend == "desktop"` arm of `record.sh`, and the CLI flow stays byte-identical (`examples/cli-smoke.json` is the deterministic regression probe).
+The CLI rig's determinism rests on two affordances Claude Code gives and the Claude *desktop app* does **not**: lifecycle hooks (`--settings`) and a PTY. The desktop backend (`backend: "desktop"`, macOS only) records the desktop app's `claude` and `code` surfaces (Chat and CoWork were two surfaces before Claude.app 18.19841.1 merged them, GH #57), where neither exists. It is strictly additive — every desktop change lives inside the `backend == "desktop"` arm of `record.sh`, and the CLI flow stays byte-identical (`examples/cli-smoke.json` is the deterministic regression probe).
 
 ![Desktop backend architecture](rdr/RDR-001-architecture.svg)
 
@@ -189,9 +189,13 @@ Surface coordination is provider-polymorphic, resolved per `desktop.surface`:
 
 | Surface | Provider | Turn-end signal | Gates / checkpoints |
 |---|---|---|---|
-| Chat | `mcp-bridge` | `rig_turn_end` in the bridge transcript | full (`rig_ask`, required checkpoints) |
+| Claude (aliases `chat`, `cowork`) | `mcp-bridge` | `rig_turn_end` in the bridge transcript | full (`rig_ask`, required checkpoints) |
 | Code | `mcp-bridge` | same | full |
-| CoWork | `agent-transcript-tail` | first `{"type":"result"}` in the session `audit.jsonl` (after a baseline-epoch guard) | **none** — no `rig.ask` reaches the Linux VM |
+| (explicit `coordination` only) | `agent-transcript-tail` | first `{"type":"result"}` in the session `audit.jsonl` (after a baseline-epoch guard) | **none** — no `rig.ask` reaches the Linux VM |
+
+Since Claude.app 18.19841.1 Chat and Cowork are one "Unified Claude" tab ([docs](https://claude.com/docs/third-party/claude-desktop/unified-claude), GH #57), so `cowork` is an alias of `claude` and rides the bridge like `chat`; before that, CoWork was the `agent-transcript-tail` surface. The `audit.jsonl` path is kept but no default surface selects it.
+
+**Reconciling with RDR-001 A2.** RDR-001 records, from a source search (`anthropics/claude-code#20377`, `#26259`), that `.mcpb` extension tools reached the CoWork VM unreliably (a `remoteMcpServersConfig` initialization race), which is why CoWork was given the `audit.jsonl` provider. That finding is kept as history for pre-Unified builds. A live run on 18.19841.1 (Claude-Rig profile, `desktopHome` unset) saw `rig_checkpoint` and `rig_turn_end` reach the bridge from a `claude`-tab session in both runs (a chat tutorial and a file task) and wrote no `audit.jsonl`. That is two runs, not a repeated-run measurement: the intermittent-race risk is not re-measured, and a Code to Claude hop, `rig_ask` gates and a second step in the same tab are unverified. Unified Claude also depends on the `desktopHome` setting and a Mac that can run Cowork's VM, per the unified-claude doc, so a host without them may still show the old split.
 
 `mcp-bridge` is a byte-identical passthrough to the CLI idle watch. `agent-transcript-tail` tails `<profile>/local-agent-mode-sessions/<acct>/<org>/local_<sess>/audit.jsonl`; the originally-planned `coworkd-log-tail` was **disproven by a live probe** — `coworkd.log` carries transport lifecycle events but no per-turn signal. Because fallback providers cannot surface `rig.ask` or assert required checkpoints, `record.sh` **preflight-rejects** any spec that puts `gates[]` or `desktop.checkpoints[].required` on a fallback surface, rather than silently dropping them.
 

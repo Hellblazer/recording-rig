@@ -1,16 +1,18 @@
 {
   "session": "rig-example-desktop-cowork",
   "backend": "desktop",
-  "surface": "cowork",
+  "surface": "claude",
   "agent": {
     "command": "Create a file notes.txt with three short lines about apples, then read it back and tell me what line 2 says."
   },
+  "system_prompt_prologue": "First, load the Recording Rig Bridge tools (rig_checkpoint, rig_turn_end) so they are available. Do the task below; immediately after the file exists call the rig_checkpoint tool with name \"wrote-notes\"; and as your final step call the rig_turn_end tool.",
   "desktop": {
-    "checkpoints": []
+    "checkpoints": [
+      { "name": "wrote-notes", "required": true }
+    ]
   },
   "gates": [],
   "validate": {
-    "must_contain": ["notes.txt"],
     "must_not_contain": []
   },
   "pacing": {
