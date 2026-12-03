@@ -33,7 +33,7 @@ Run the full suite:
 ```bash
 node --test bin/validate.test.mjs bridge/server.test.mjs \
   lib/quality.test.mjs lib/coordination.test.mjs lib/trusted-folders.test.mjs \
-  lib/desktop-doctor.test.mjs bin/doctor.test.mjs bin/diagnose-desktop.test.mjs
+  lib/desktop-doctor.test.mjs lib/render-crop.test.mjs bin/doctor.test.mjs bin/diagnose-desktop.test.mjs
 swift test --package-path desktop-driver   # macOS desktop-driver unit tests
 ```
 

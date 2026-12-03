@@ -8,7 +8,8 @@
   "desktop": {
     "checkpoints": [
       { "name": "greeted", "required": true }
-    ]
+    ],
+    "render": { "crop": { "left": "22%" } }
   },
   "system_prompt_prologue": "First, load the Recording Rig Bridge tools (rig_checkpoint, rig_turn_end) so they are available. Then write your greeting, immediately call the rig_checkpoint tool with name \"greeted\", and as your final step call the rig_turn_end tool.",
   "gates": [],

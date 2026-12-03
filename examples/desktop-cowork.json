@@ -9,7 +9,8 @@
   "desktop": {
     "checkpoints": [
       { "name": "wrote-notes", "required": true }
-    ]
+    ],
+    "render": { "crop": { "left": "22%" } }
   },
   "gates": [],
   "validate": {

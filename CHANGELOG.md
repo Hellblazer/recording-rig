@@ -7,6 +7,17 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- **`desktop.render.crop`: crop the Desktop `.mp4` and `.gif` to the conversation.** Optional insets
+  (`left`, `top`, `right`, `bottom`; whole pixels or a percent string such as `"22%"`) that
+  `bin/render-webm.sh` applies through ffmpeg's `crop` filter (`RENDER_CROP_FILTER`, built by
+  `lib/render-crop.sh`). The raw `.mov` stays uncropped; a cropped `.mp4` is re-encoded instead of
+  stream-copied; a malformed crop fails in `record.sh`'s preflight. The five README Desktop specs
+  crop `left: "22%"` so the sidebar (recent chat titles, account name) is not published.
+  `test-runs/tutorial-desktop-chat.json` also tightens its prompt: no opening line before section 1,
+  nothing after section 3, each section's sentence before its checkpoint, no mention of checkpoints.
+
 ### Changed
 
 - **BREAKING: the Desktop backend targets Claude.app 18.19841.1 (Unified Claude)** (GH #57). Chat

@@ -212,7 +212,8 @@ This targets Claude.app **18.19841.1** (the build the selectors were read from).
   "desktop": {
     "checkpoints": [                   // named rig_checkpoint calls to assert in the transcript
       { "name": "greeted", "required": true }   // required:true ⇒ must appear, in this order,
-    ]                                            //   or validation FAILs and no GIF renders
+    ],                                           //   or validation FAILs and no GIF renders
+    "render": { "crop": { "left": "22%" } }      // optional: insets the .mp4/.gif drop (see below)
   },
 
   "validate": {
@@ -240,6 +241,14 @@ Desktop-specific behavior:
 
 - **Artifacts**: `/tmp/${SESSION}.mov` (raw capture) → `.mp4` + `.gif` (rendered on validate-pass
   via `bin/render-webm.sh`), plus `/tmp/${SESSION}.bridge-transcript.jsonl`.
+- **Crop** (`desktop.render.crop`, optional): insets of the captured frame that the `.mp4` and
+  `.gif` drop; the raw `.mov` stays whole. Keys are `left`, `top`, `right`, `bottom` (a missing key
+  is 0); each value is a whole number of pixels of the capture or a percent string of its width
+  (`left`, `right`) or height (`top`, `bottom`), such as `"22%"`. The shipped Desktop specs use
+  `{"left": "22%"}` so the GIF shows the conversation and not the sidebar, which lists the
+  account's recent chats and name; at the 1280-point windows they use (a 2560 px capture) the
+  sidebar's right edge is at 560 px, 21.875%. A cropped `.mp4` is re-encoded (H.264, CRF 18)
+  instead of stream-copied, and a malformed crop fails before the recording starts.
 - **Soft miss**: if the model produces output but never calls `rig_turn_end`, the run still
   completes (synthesized fallback + GIF) and is recorded in
   `~/Library/Application Support/recording-rig/quality.jsonl`. `bin/doctor.sh` warns when the
