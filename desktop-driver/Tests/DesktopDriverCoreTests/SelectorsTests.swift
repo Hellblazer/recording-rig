@@ -166,15 +166,43 @@ final class SelectorsTests: XCTestCase {
         XCTAssertEqual(SurfaceName.canonical("bogus"), "bogus")
     }
 
-    func testNavigationIsSkippedOnlyOnAHopBetweenDifferentAliasesOfOneTab() {
-        // Code -> Chat -> CoWork: the Chat -> CoWork hop is a no-op (same tab).
-        XCTAssertTrue(SurfaceName.needsNavigation(from: nil, to: "code"), "first step always navigates")
-        XCTAssertTrue(SurfaceName.needsNavigation(from: "code", to: "chat"))
-        XCTAssertFalse(SurfaceName.needsNavigation(from: "chat", to: "cowork"))
-        XCTAssertFalse(SurfaceName.needsNavigation(from: "claude", to: "chat"))
-        XCTAssertTrue(SurfaceName.needsNavigation(from: "chat", to: "chat"), "same name: unchanged behaviour")
-        XCTAssertTrue(SurfaceName.needsNavigation(from: "code", to: "code"), "same name: unchanged behaviour")
-        XCTAssertTrue(SurfaceName.needsNavigation(from: "cowork", to: "code"))
-        XCTAssertTrue(SurfaceName.needsNavigation(from: "code", to: "claude"))
+    func testNavigationIsSkippedOnlyWhenTheResolvedNavSequenceIsUnchanged() throws {
+        // The shipped file: chat and cowork both resolve to the claude entry, so a
+        // Chat -> CoWork hop is the same tab and its nav is skipped; Code differs.
+        let s = try repoSelectors()
+        XCTAssertTrue(try s.needsNavigation(from: nil, to: "code"), "first step always navigates")
+        XCTAssertTrue(try s.needsNavigation(from: "code", to: "chat"))
+        XCTAssertFalse(try s.needsNavigation(from: "chat", to: "cowork"))
+        XCTAssertFalse(try s.needsNavigation(from: "claude", to: "chat"))
+        XCTAssertTrue(try s.needsNavigation(from: "cowork", to: "code"))
+        XCTAssertTrue(try s.needsNavigation(from: "code", to: "claude"))
+        // Same name twice behaves as before the alias change: it navigates.
+        XCTAssertTrue(try s.needsNavigation(from: "chat", to: "chat"))
+        XCTAssertTrue(try s.needsNavigation(from: "code", to: "code"))
+        XCTAssertTrue(try s.needsNavigation(from: "claude", to: "claude"))
+    }
+
+    func testAnOldCustomFileThatGivesCoworkItsOwnNavStillNavigates() throws {
+        // A pre-Unified file (1.46388): chat and cowork press different radios, so
+        // the hop must navigate even though both names alias "claude".
+        let json = """
+        { "surfaces": {
+            "chat": { "nav": [ { "role": "AXRadioButton", "description": "Chat and Cowork" },
+                               { "role": "AXRadioButton", "title": "Chat" } ],
+                      "composer": { "role": "AXTextArea", "description": "Write your prompt to Claude" } },
+            "cowork": { "nav": [ { "role": "AXRadioButton", "description": "Chat and Cowork" },
+                                 { "role": "AXRadioButton", "title": "Cowork" } ],
+                        "composer": { "role": "AXTextArea", "description": "Write your prompt to Claude" } }
+        } }
+        """
+        let s = try Selectors.decode(Data(json.utf8))
+        XCTAssertTrue(try s.needsNavigation(from: "chat", to: "cowork"))
+        XCTAssertTrue(try s.needsNavigation(from: "cowork", to: "chat"))
+    }
+
+    func testNeedsNavigationFailsLoudOnAnUnknownSurface() throws {
+        let s = try repoSelectors()
+        XCTAssertThrowsError(try s.needsNavigation(from: "code", to: "bogus"))
+        XCTAssertThrowsError(try s.needsNavigation(from: "bogus", to: "code"))
     }
 }

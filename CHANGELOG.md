@@ -7,24 +7,45 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- **BREAKING: the Desktop backend targets Claude.app 18.19841.1 (Unified Claude)** (GH #57). Chat
+  and Cowork are one tab ([Unified Claude](https://claude.com/docs/third-party/claude-desktop/unified-claude));
+  the `Chat and Cowork` mode radio and the composer's `Surface` group are gone, and the top-left
+  `Mode` radio group holds `Claude` and `Code`. Desktop runs died at `armWait` on that build.
+  - `bin/desktop-ax-selectors.json` now has two surfaces, `claude` and `code`, one `AXRadioButton`
+    press each. `chat` and `cowork` stay accepted as aliases of `claude` (`SurfaceName` in the
+    driver, the same mapping in `lib/coordination.sh` and `bin/validate.mjs`), so existing specs load.
+  - `cowork` now resolves to the `mcp-bridge` provider like `chat`; the `audit.jsonl`
+    (`agent-transcript-tail`) path is no longer selected for any new run. Its code is kept and an
+    explicit `coordination: "agent-transcript-tail"` still reaches it.
+  - In a multi-surface `steps[]`, a hop between two different names whose selectors resolve to the
+    same `nav` (Chat then CoWork) skips the second nav press; same-name steps navigate as before.
+    `examples/desktop-tiers.json` is now Code then Claude, and `examples/desktop-cowork.json` is a
+    `claude`-surface file task with the bridge prologue and a required checkpoint.
+  - `validate.mjs` now warns when a bridge-coordinated run uses `must_contain`,
+    `must_contain_in_order` or `must_not_contain`: the bridge transcript holds tool calls, not reply
+    text, so a reply string cannot match. The Desktop examples and the tutorial spec drop those
+    assertions in favour of their required checkpoints.
+  - **Verified once, live, on 18.19841.1:** `rig_checkpoint` and `rig_turn_end` reached the bridge from
+    a `claude`-tab run and no `audit.jsonl` was written. This is one run each (a chat tutorial and a
+    file task), not a repeated-run result. RDR-001's `remoteMcpServersConfig` race finding is kept as
+    history for older builds and has not been re-measured here. Not verified: a Code to Claude hop,
+    `rig_ask` gates, a second step in the same tab, repeated runs.
+  - **Who this does not cover.** The minimum is 18.19841.1 and Unified Claude must be active: the docs
+    tie it to the `desktopHome` setting (an admin switch) and to a Mac that can run Cowork's VM, so
+    without the VM or with `desktopHome` set the old split may still apply. The shipped selectors file
+    holds one build's locators and the driver has no alternatives mechanism, so builds before Unified
+    Claude are not otherwise supported. To drive one, restore the earlier `chat` and `cowork` entries
+    from git history (the `Chat and Cowork` radio, then a `Chat` or `Cowork` radio by title) **and** set
+    `coordination: "agent-transcript-tail"` in the spec (it applies to every step), since `cowork` no longer
+    defaults to it.
+
 ### Fixed
-- **Desktop runs stalled on Claude.app 18.19841.1 (Unified Claude)** (GH #57) — Chat and Cowork are
-  one tab now ([Unified Claude](https://claude.com/docs/third-party/claude-desktop/unified-claude)):
-  the `Chat and Cowork` mode radio and the composer's `Surface` (Chat/Cowork) group are gone, and the
-  top-left `Mode` radio group holds `Claude` and `Code`. The Desktop backend now has two surfaces,
-  `claude` and `code`, one `AXRadioButton` press each in `bin/desktop-ax-selectors.json`. `chat` and
-  `cowork` stay accepted as aliases of `claude` (`SurfaceName` in the driver, plus the same mapping in
-  `lib/coordination.sh` and `bin/validate.mjs`), so existing specs still load. In a multi-surface
-  `steps[]`, a hop between two different aliases (Chat then CoWork) skips the second nav press and
-  drives the composer in place; `examples/desktop-tiers.json` is now Code then Claude.
-  - **Coordination change:** `cowork` now resolves to the `mcp-bridge` provider like `chat`, so a
-    Cowork-named step is validated against the bridge transcript and may carry gates and required
-    checkpoints. The `audit.jsonl` (`agent-transcript-tail`) path is no longer selected for any new
-    run; its code is kept and an explicit `coordination: "agent-transcript-tail"` still reaches it.
-    `examples/desktop-cowork.json` now uses the bridge prologue and a required checkpoint.
-  - **Minimum build: 18.19841.1** (the build the selectors were read from). The file holds one build's
-    locators and the driver has no alternatives mechanism, so builds before Unified Claude are no
-    longer supported by the shipped selectors; restore the earlier entries from git history to drive one.
+- **The Desktop chat tutorial wrote section 1 twice** (GH #57 live run): the model wrote it, called
+  `rig_checkpoint`, then wrote it again, and validation does not catch a repeat. `test-runs/tutorial-desktop-chat.json`
+  now says to write each section once, checkpoint it, then move on, and never repeat a section (prompt
+  only; the surface is now `claude`). Not re-recorded.
 - **Desktop driver crashed at capture finish when no frame was ever captured.** `ScreenCaptureSink.finish()`
   marked the writer input finished even when the writer session had never started, and AVFoundation
   raised `-[AVAssetWriterInput markAsFinished] Cannot call method when status is 0`, aborting the driver

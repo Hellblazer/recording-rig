@@ -376,7 +376,7 @@ if [[ "$BACKEND" == "desktop" ]]; then
   # desktop.trusted_folders into the profile config so local-agent-mode does not
   # gate on the per-folder trust dialog mid-recording. Done BEFORE launch so the
   # app reads the seeded value at startup. Seeded unconditionally: the key is
-  # ignored by the Chat/CoWork surfaces, so there is no need to branch on surface.
+  # ignored by the claude surface, so there is no need to branch on surface.
   mapfile -t TRUSTED_FOLDERS < <(jq -r '(.desktop.trusted_folders // [])[]' "$SPEC" 2>/dev/null || true)
   if (( ${#TRUSTED_FOLDERS[@]} > 0 )); then
     if trusted_folders_seed "$CLAUDE_RIG_DIR/config.json" "${TRUSTED_FOLDERS[@]}"; then

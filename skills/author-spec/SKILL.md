@@ -22,7 +22,7 @@ Trigger when the user describes a recording they want — even informally:
 The backend decides the whole rest of the flow, so it is question zero:
 
 - **CLI** (default) — headless `claude` in tmux, captured with asciinema → GIF. Cross-platform, deterministic, no live app. This is what most tutorials use.
-- **Desktop** (macOS only) — the real Claude.app, driven over Accessibility and screen-recorded. Use only when the recording must show the desktop UI (Chat / Code / CoWork surfaces). Adds setup preconditions (below).
+- **Desktop** (macOS only) — the real Claude.app, driven over Accessibility and screen-recorded. Use only when the recording must show the desktop UI (Claude and Code surfaces; Chat and CoWork are one tab since 18.19841.1). Adds setup preconditions (below).
 
 Spec field: omit `backend` (or `"cli"`) for CLI; `"backend": "desktop"` for Desktop.
 
@@ -59,7 +59,10 @@ If **Desktop** → follow [Desktop backend](#desktop-backend-macos--what-to-ask)
 
 The Desktop backend drives the real Claude.app. Coordination is hook-free: the model
 calls bridge tools (`rig_checkpoint`, `rig_turn_end`) that the `recording-rig-bridge`
-MCP extension turns into sentinels, OR — on CoWork — the rig tails the agent transcript.
+MCP extension turns into sentinels. (The `agent-transcript-tail` path, which tailed the CoWork
+agent transcript on pre-Unified builds, is reached only by an explicit `coordination` override.)
+A live run on 18.19841.1 saw the bridge reach a `claude`-tab session; that is one run per task, so
+re-check after an upgrade.
 Validation runs against the **transcript JSONL**, not a cast.
 
 0. **Probe-cache precondition (HARD GATE — do this before any other Desktop question).**
@@ -91,8 +94,11 @@ Validation runs against the **transcript JSONL**, not a cast.
 
 2. **Surface** — pick one; each pins a coordination provider. Claude.app 18.19841.1+ has two
    (Chat and Cowork merged into one "Unified Claude" tab, GH #57):
-   - **claude** → provider `mcp-bridge`. Gates and required checkpoints supported. `chat` and
-     `cowork` are accepted aliases of `claude`; write `claude` in new specs.
+   - **claude** → provider `mcp-bridge`. Required checkpoints verified in a live run on
+     18.19841.1; gates (`rig_ask`) are expected to work but are not yet verified there. `chat`
+     and `cowork` are accepted aliases of `claude`; write `claude` in new specs. A `claude`
+     file task needed no folder selection in that run (the file lived in the session's cloud
+     workspace, not on the host).
    - **code** → provider `mcp-bridge`. Gates and required checkpoints supported. Also needs
      a trusted-folder seed + a one-time manual folder selection (see step 7).
 
@@ -133,8 +139,10 @@ Validation runs against the **transcript JSONL**, not a cast.
      selection persists in the profile). Tell the user to do this once before the first Code recording.
 
 9. **Validation assertions.** Same agent-output-not-prompt-echo rule as CLI. For Desktop these run
-   against the transcript JSONL. `must_contain` / `must_contain_in_order`; `must_not_contain`
-   defaults still apply.
+   against the transcript JSONL. On the bridge route (every default surface) that transcript holds
+   tool calls, not the model's reply text, so a `must_contain` on a reply string cannot pass:
+   assert with required checkpoints instead. `validate.mjs` warns when a bridge run uses
+   `must_contain` / `must_contain_in_order` / `must_not_contain`.
 
 10. **Pacing.** Desktop needs `pacing.attach_gap_sec` (≈15s app-attach wait) and `exit_hold_sec`;
     `turn_timeout_sec` runs longer than CLI (claude ~120s for a chat turn, up to ~300s for a file task; code ~180s). Use the example

@@ -174,7 +174,11 @@ window with ScreenCaptureKit. The model calls back through the bundled MCP **bri
 and a transcript; there is no asciinema cast. Requires the bridge `.mcpb` installed **and
 enabled** in the `Claude-Rig` profile (see `docs/design.md`).
 
-Surfaces. Claude.app merged Chat and Cowork into one tab, "Unified Claude" ([docs](https://claude.com/docs/third-party/claude-desktop/unified-claude), on by default): every message from the home screen is the same session type, so there is no Chat/Cowork choice. The rig has two Desktop surfaces, `claude` (the `Claude` mode tab) and `code`, both on the `mcp-bridge`. `chat` and `cowork` stay accepted in specs as aliases of `claude`. This targets Claude.app **18.19841.1 or later** (the build the selectors were read from); builds before Unified Claude are no longer supported by the shipped `bin/desktop-ax-selectors.json`. The recordings below predate it, so the Chat and CoWork labels are historical.
+Surfaces. Claude.app merged Chat and Cowork into one tab, "Unified Claude" ([docs](https://claude.com/docs/third-party/claude-desktop/unified-claude)). It is on by default, but the docs tie it to the `desktopHome` setting (an admin switch) and to a Mac that can run Cowork's VM; without the VM, or with `desktopHome` set, the old split may still apply. The rig has two Desktop surfaces, `claude` (the `Claude` mode tab) and `code`, both on the `mcp-bridge`. `chat` and `cowork` stay accepted in specs as aliases of `claude`.
+
+What a live run on 18.19841.1 (Claude-Rig profile, `desktopHome` unset) showed: the `Claude` radio and the `Write your prompt to Claude` composer resolved, `rig_checkpoint` and `rig_turn_end` reached the bridge and the validator passed in both runs (a chat tutorial and a file task), a file task raised no folder picker or permission dialog (the file lived in the session's cloud workspace), and no `audit.jsonl` was written. That is one run each, not a repeated-run result; RDR-001's intermittent bridge-drop finding (the `remoteMcpServersConfig` race) is kept as history for pre-Unified builds and has not been re-measured. **Not verified:** a Code → Claude hop, `rig_ask` gates on the `claude` surface, a second step in the same tab, and repeated runs.
+
+This targets Claude.app **18.19841.1** (the build the selectors were read from). Earlier builds are not supported by the shipped files: see the CHANGELOG for what they need. The recordings below predate Unified Claude, so their Chat and CoWork labels are historical.
 
 **Chat** (`mcp-bridge`; now the `claude` surface):
 
@@ -252,8 +256,13 @@ Desktop-specific behavior:
 - **Surfaces & coordination**: `claude` (aliases `chat`, `cowork`) and `code` use the **bridge**
   (`rig_*` tools → transcript). The `agent-transcript-tail` provider (turn-end is the
   `{"type":"result"}` line in the session `audit.jsonl`) is no longer selected for any surface;
-  a spec can still ask for it with an explicit `coordination: "agent-transcript-tail"`, and then
-  `record.sh` preflight-rejects `gates[]` and `required` checkpoints (it can carry neither).
+  a spec can still ask for it with an explicit `coordination: "agent-transcript-tail"` (what a
+  pre-Unified Cowork needs), and then `record.sh` preflight-rejects `gates[]` and `required`
+  checkpoints (it can carry neither).
+- **Assert with required checkpoints on the bridge route.** The bridge transcript holds tool calls
+  (names, args, results), never the model's reply text, so `must_contain` on a reply string cannot
+  pass there; `validate.mjs` warns when a bridge run uses `must_contain`, `must_contain_in_order` or
+  `must_not_contain`.
 - **Example specs**: `examples/desktop-chat.json`, `examples/desktop-code.json`,
   `examples/desktop-cowork.json` (a file task on the `claude` surface; the name is historical).
   The Phase 4 gate recorded each 10× clean on pre-Unified builds.
@@ -298,11 +307,15 @@ bridge now; a step can still force `agent-transcript-tail` with an explicit `coo
 `record.sh` runs the turn-end watch for each step's surface in turn (handshaking with the
 driver via `step-K-submitted` / `step-K-done` sentinels). Validation targets the **bridge
 transcript** whenever any step used the bridge (it carries those steps' checkpoints); a spec
-with no bridge step validates the `audit.jsonl` instead. Chat and CoWork are one tab, so two
-consecutive steps that name `chat` then `cowork` (or any two different aliases of `claude`)
-are one tab: the driver skips the second nav press and drives the composer in place.
+with no bridge step validates the `audit.jsonl` instead. Chat and CoWork are one tab, so when two
+consecutive steps name different surfaces whose selectors resolve to the same `nav` (`chat` then
+`cowork`, both `claude` in the shipped file) the driver skips the second nav press and drives the
+composer in place. A custom selectors file that gives `cowork` its own `nav` still navigates, and
+two steps with the same name navigate each time. Whether a second step in the same tab continues
+the conversation is not yet verified live.
 `examples/desktop-tiers.json` is the worked example: it walks Code → Claude to show what each
-surface can and cannot see across the filesystem and session boundaries.
+surface can and cannot see across the filesystem and session boundaries (not yet recorded live on
+18.19841.1).
 
 ![desktop multi-surface tiers](docs/assets/desktop-tiers.gif)
 
@@ -320,13 +333,15 @@ The bridge and the Code working folder are **not** scriptable end-to-end; do the
   **enabled** in the `Claude-Rig` profile's Connectors UI. An installed-but-disabled bridge looks
   exactly like the lazy-load miss — the model makes **no** `rig_*` calls and the run fails with an
   empty transcript. (Needed for every surface now that Chat and CoWork are the one `claude` surface.)
-- **Select the Code _and_ CoWork working folder once.** Both local-agent-mode surfaces (Code and
-  CoWork) need a working folder chosen in their native "Open folder…" panel, which is **not**
-  AX-drivable — without it the surface hangs waiting for one mid-recording. The choice persists in
-  the profile, so it's a one-time step per surface. `desktop.trusted_folders` only pre-seeds *trust*
-  (it writes `localAgentModeTrustedFolders` in the profile `config.json`); it does **not** select
-  the folder. For a multi-surface spec that touches a shared path (e.g. `examples/desktop-tiers.json`),
-  point both surfaces at the same folder.
+- **Select the Code working folder once.** The Code surface needs a working folder chosen in its
+  native "Open folder…" panel, which is **not** AX-drivable — without it the surface hangs waiting
+  for one mid-recording. The choice persists in the profile, so it's a one-time step.
+  `desktop.trusted_folders` only pre-seeds *trust* (it writes `localAgentModeTrustedFolders` in the
+  profile `config.json`); it does **not** select the folder. The `claude` tab needs none of this in
+  the one live run on 18.19841.1: a file task raised no folder picker or permission dialog, and the
+  file lived in the session's cloud workspace, not on the host. So a multi-surface spec such as
+  `examples/desktop-tiers.json` should not expect the `claude` step to see a host path the Code step
+  wrote (a Code → Claude hop is not yet verified live).
 
 **Stage Manager is handled automatically.** macOS Stage Manager repositions/animates windows on
 focus changes, which corrupts a multi-surface capture (ScreenCaptureKit follows the shrinking

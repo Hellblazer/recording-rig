@@ -13,7 +13,6 @@
   },
   "gates": [],
   "validate": {
-    "must_contain": ["notes.txt"],
     "must_not_contain": []
   },
   "pacing": {

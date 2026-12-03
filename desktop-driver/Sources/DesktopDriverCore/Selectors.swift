@@ -115,6 +115,19 @@ public struct Selectors: Equatable, Codable {
         return s
     }
 
+    /// Whether the driver must press `next`'s nav sequence after `previous`.
+    /// Decided on the RESOLVED nav sequences, not the names: a hop between two
+    /// names that resolve to the same nav (Chat -> CoWork on the shipped file,
+    /// where both alias `claude`) is the same tab and is skipped, while a custom
+    /// file that gives `cowork` its own nav still navigates. The first step and a
+    /// repeat of the same name always navigate (the behaviour before the alias
+    /// change). An unknown name fails loud, as `surface(_:)` does.
+    public func needsNavigation(from previous: String?, to next: String) throws -> Bool {
+        let target = try surface(next)
+        guard let previous, previous != next else { return true }
+        return try surface(previous).nav != target.nav
+    }
+
     /// Decode the selectors JSON, wrapping any parse failure as a loud
     /// `badSelectors` (a malformed file must abort, not yield empty locators).
     public static func decode(_ data: Data) throws -> Selectors {

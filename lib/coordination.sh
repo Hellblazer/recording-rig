@@ -71,7 +71,8 @@ coordination_supports_gates() {
 }
 
 # Spec preflight (rr-2pp.5.4): reject a spec that declares interactive gates or
-# required checkpoints on a surface whose provider cannot carry them. A
+# required checkpoints on a surface whose provider cannot carry them. Since GH #57
+# only an explicit `coordination: "agent-transcript-tail"` reaches this. A
 # gate-incapable (fallback) provider has no rig.ask reaching the surface, and —
 # until validate.mjs reads audit.jsonl (rr-2pp.5.5) — no transcript-asserted
 # checkpoints either. rc 0 = ok; rc 1 = rejected (advisory on stderr). Gate-
@@ -84,11 +85,11 @@ coordination_preflight_gates() {
   [[ "$ngates" =~ ^[0-9]+$ ]] || ngates=0
   [[ "$nreq" =~ ^[0-9]+$ ]] || nreq=0
   if (( ngates > 0 )); then
-    echo "record: spec declares ${ngates} gate(s), but this surface uses the '$provider' fallback provider — rig.ask does not reach it, so interactive gates are unsupported. Remove gates[] or record this flow on the Chat/Code surface." >&2
+    echo "record: spec declares ${ngates} gate(s), but this surface uses the '$provider' fallback provider — rig.ask does not reach it, so interactive gates are unsupported. Remove gates[], or drop the explicit coordination: \"agent-transcript-tail\" override so the surface uses the bridge (the default for claude, chat, cowork and code)." >&2
     return 1
   fi
   if (( nreq > 0 )); then
-    echo "record: spec declares ${nreq} required checkpoint(s), but this surface uses the '$provider' fallback provider — checkpoints are not transcript-asserted here yet (planned via audit.jsonl in rr-2pp.5.5). Set required:false or use the Chat/Code surface." >&2
+    echo "record: spec declares ${nreq} required checkpoint(s), but this surface uses the '$provider' fallback provider — checkpoints are not transcript-asserted here yet (planned via audit.jsonl in rr-2pp.5.5). Set required:false, or drop the explicit coordination: \"agent-transcript-tail\" override so the surface uses the bridge." >&2
     return 1
   fi
   return 0

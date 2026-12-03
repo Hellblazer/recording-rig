@@ -392,6 +392,55 @@ for (const surface of ["claude", "chat", "cowork"]) {
   });
 }
 
+// --- GH #57: text assertions on a bridge run match tool-call text only ---
+
+for (const [label, validate] of [
+  ["must_contain", { must_contain: ["greeted"] }],
+  ["must_contain_in_order", { must_contain_in_order: ["greeted"] }],
+  ["must_not_contain", { must_not_contain: ["step_aborted"] }],
+]) {
+  test(`desktop/bridge: ${label} on a bridge run WARNS (stderr) but does not fail`, () => {
+    const dir = sandbox();
+    try {
+      const spec = { backend: "desktop", surface: "claude", desktop: { checkpoints: [{ name: "greeted", required: true }] }, validate };
+      const data = transcript([{ tool: "rig_checkpoint", args: { name: "greeted" } }, { tool: "rig_turn_end" }]);
+      const r = run(dir, spec, { dataName: "bridge.jsonl", dataContent: data });
+      assert.equal(r.code, 0, r.stderr);
+      assert.match(r.stderr, /WARN: .*bridge transcript, which carries tool calls/);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+}
+
+test("desktop/bridge: no warning when the spec has no text assertions (empty must_not_contain included)", () => {
+  const dir = sandbox();
+  try {
+    const spec = { backend: "desktop", surface: "claude", desktop: { checkpoints: [{ name: "greeted", required: true }] }, validate: { must_not_contain: [] } };
+    const data = transcript([{ tool: "rig_checkpoint", args: { name: "greeted" } }, { tool: "rig_turn_end" }]);
+    const r = run(dir, spec, { dataName: "bridge.jsonl", dataContent: data });
+    assert.equal(r.code, 0, r.stderr);
+    assert.doesNotMatch(r.stderr, /WARN/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("desktop/audit route: must_contain does NOT warn (audit.jsonl carries reply text)", () => {
+  const dir = sandbox();
+  try {
+    const spec = { backend: "desktop", surface: "cowork", coordination: "agent-transcript-tail", validate: { must_contain: ["created notes.txt"] } };
+    const r = run(dir, spec, { dataName: "audit.jsonl", dataContent: audit(AUDIT_OK) });
+    assert.equal(r.code, 0, r.stderr);
+    assert.doesNotMatch(r.stderr, /bridge transcript, which carries tool calls/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("CLI cast: must_contain never gets the bridge warning", () => {
+  const dir = sandbox();
+  try {
+    const r = run(dir, { validate: { must_contain: ["hello"] } }, { dataName: "x.cast", dataContent: cast("hello\n") });
+    assert.equal(r.code, 0, r.stderr);
+    assert.doesNotMatch(r.stderr, /bridge transcript/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 // --- rr-u07: multi-surface steps[] validation target (mirrors record.sh USED_BRIDGE) ---
 
 test("desktop/multi-surface: a steps[] spec with bridge steps validates the bridge transcript", () => {

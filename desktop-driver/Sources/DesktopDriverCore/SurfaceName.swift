@@ -15,13 +15,4 @@ public enum SurfaceName {
         default: return name
         }
     }
-
-    /// Whether the driver must press the nav sequence to reach `next`. Only a hop
-    /// between two DIFFERENT aliases of one tab (Chat -> CoWork in a multi-surface
-    /// `steps[]`) is a no-op, so the composer is driven in place. The first step
-    /// and a repeat of the same name navigate exactly as before.
-    public static func needsNavigation(from previous: String?, to next: String) -> Bool {
-        guard let previous, previous != next else { return true }
-        return canonical(previous) != canonical(next)
-    }
 }

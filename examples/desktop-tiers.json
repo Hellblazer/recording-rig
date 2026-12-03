@@ -21,7 +21,6 @@
     "trusted_folders": ["/tmp/rig-tiers-demo"]
   },
   "validate": {
-    "must_contain": ["wrote-shared", "narrated"],
     "must_not_contain": []
   },
   "pacing": {

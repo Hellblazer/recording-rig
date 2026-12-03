@@ -235,7 +235,7 @@ echo "HAR / Playwright-trace: N/A (AX pivot — no CDP transport; RDR §Diagnose
 echo "--- summary ---"
 if (( SUM_TX_MISSING == 1 )); then
   echo "primary: bridge never reached — no rig_* tool was called"
-  echo "next: confirm the bridge is installed AND enabled in Claude-Rig (doctor --verify-bridge), and that the chat/code system_prompt_prologue leads with loading the bridge tools (rr-yfj). See (d)."
+  echo "next: confirm the bridge is installed AND enabled in Claude-Rig (doctor --verify-bridge), and that the claude/code system_prompt_prologue leads with loading the bridge tools (rr-yfj). See (d)."
 elif [[ -n "$SUM_MISSING" ]]; then
   echo "primary: missing required checkpoint(s): $SUM_MISSING"
   echo "next: model-cooperation failure (validator FAILs, no GIF) — strengthen the system_prompt_prologue and re-record. See (a)."
