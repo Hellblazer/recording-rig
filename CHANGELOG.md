@@ -8,6 +8,23 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## [Unreleased]
 
 ### Fixed
+- **Desktop runs stalled on Claude.app 18.19841.1 (Unified Claude)** (GH #57) — Chat and Cowork are
+  one tab now ([Unified Claude](https://claude.com/docs/third-party/claude-desktop/unified-claude)):
+  the `Chat and Cowork` mode radio and the composer's `Surface` (Chat/Cowork) group are gone, and the
+  top-left `Mode` radio group holds `Claude` and `Code`. The Desktop backend now has two surfaces,
+  `claude` and `code`, one `AXRadioButton` press each in `bin/desktop-ax-selectors.json`. `chat` and
+  `cowork` stay accepted as aliases of `claude` (`SurfaceName` in the driver, plus the same mapping in
+  `lib/coordination.sh` and `bin/validate.mjs`), so existing specs still load. In a multi-surface
+  `steps[]`, a hop between two different aliases (Chat then CoWork) skips the second nav press and
+  drives the composer in place; `examples/desktop-tiers.json` is now Code then Claude.
+  - **Coordination change:** `cowork` now resolves to the `mcp-bridge` provider like `chat`, so a
+    Cowork-named step is validated against the bridge transcript and may carry gates and required
+    checkpoints. The `audit.jsonl` (`agent-transcript-tail`) path is no longer selected for any new
+    run; its code is kept and an explicit `coordination: "agent-transcript-tail"` still reaches it.
+    `examples/desktop-cowork.json` now uses the bridge prologue and a required checkpoint.
+  - **Minimum build: 18.19841.1** (the build the selectors were read from). The file holds one build's
+    locators and the driver has no alternatives mechanism, so builds before Unified Claude are no
+    longer supported by the shipped selectors; restore the earlier entries from git history to drive one.
 - **Desktop driver crashed at capture finish when no frame was ever captured.** `ScreenCaptureSink.finish()`
   marked the writer input finished even when the writer session had never started, and AVFoundation
   raised `-[AVAssetWriterInput markAsFinished] Cannot call method when status is 0`, aborting the driver

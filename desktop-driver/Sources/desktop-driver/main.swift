@@ -118,11 +118,16 @@ do {
     //    provider). The window-level capture records the tab switches between steps.
     for (k, step) in spec.steps.enumerated() {
         let sel = try allSelectors.surface(step.surface)
+        let previousSurface: String? = k > 0 ? spec.steps[k - 1].surface : nil
 
         // Reaching a surface may take several presses (rr-ay1: the mode radio at
         // the top of the sidebar, then the composer's Chat/Cowork radio). Each
         // press re-renders the SPA, so let it settle before locating the next.
-        for (n, navSel) in sel.nav.enumerated() {
+        // chat and cowork are the same Claude tab (GH #57): a hop between aliases
+        // drives the composer in place instead of re-pressing the tab.
+        let doNav = SurfaceName.needsNavigation(from: previousSurface, to: step.surface)
+        if !doNav { log("step \(k) (\(step.surface)) stays on the \(SurfaceName.canonical(step.surface)) tab; nav skipped") }
+        for (n, navSel) in (doNav ? sel.nav : []).enumerated() {
             let navEl = armWait(navSel)
             guard ax.press(navEl) else { fail("AXPress failed on \(step.surface) nav[\(n)] \(navSel.label) (step \(k))") }
             Thread.sleep(forTimeInterval: 0.75)

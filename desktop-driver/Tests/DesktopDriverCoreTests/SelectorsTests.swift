@@ -4,11 +4,15 @@ import XCTest
 
 final class SelectorsTests: XCTestCase {
     private func repoSelectors() throws -> Selectors {
+        return try Selectors.load(path: repoSelectorsURL().path)
+    }
+
+    private func repoSelectorsURL() -> URL {
         let here = URL(fileURLWithPath: #filePath)
         let repoRoot = here
             .deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
-        return try Selectors.load(path: repoRoot.appendingPathComponent("bin/desktop-ax-selectors.json").path)
+        return repoRoot.appendingPathComponent("bin/desktop-ax-selectors.json")
     }
 
     func testDecodesNavSequenceWithDescriptionAndTitleSelectors() throws {
@@ -105,25 +109,72 @@ final class SelectorsTests: XCTestCase {
         }
     }
 
-    func testRepoSelectorsFileMatchesLiveClaudeApp146388() throws {
+    func testRepoSelectorsFileMatchesLiveClaudeApp18198411() throws {
         // The committed bin/desktop-ax-selectors.json must carry the locators
-        // observed live on Claude.app 1.46388.4 (ax-dump against Claude-Rig,
-        // 2026-09-08, rr-ay1): the surface switch is two radio groups — the
-        // top-left mode radio ("Chat and Cowork" | "Code", AXDescription) and
-        // the composer's "Surface" radio group ("Chat" | "Cowork", AXTitle only).
+        // observed live on Claude.app 18.19841.1 (read-only ax-dump, 2026-12-03,
+        // GH #57): the top-left AXRadioGroup "Mode" holds two AXRadioButtons,
+        // desc/title "Claude" and "Code". The old "Chat and Cowork" mode radio and
+        // the composer's "Surface" Chat/Cowork group are gone (Chat and Cowork are
+        // one "Unified Claude" surface), so the file has two surfaces, each ONE
+        // press. Composers: "Write your prompt to Claude" (Claude tab), "Prompt" (Code).
         let s = try repoSelectors()
-        let mode = Selector(role: "AXRadioButton", axDescription: "Chat and Cowork")
 
-        let chat = try s.surface("chat")
-        XCTAssertEqual(chat.nav, [mode, Selector(role: "AXRadioButton", title: "Chat")])
-        XCTAssertEqual(chat.composer, Selector(role: "AXTextArea", axDescription: "Write your prompt to Claude"))
-
-        let cowork = try s.surface("cowork")
-        XCTAssertEqual(cowork.nav, [mode, Selector(role: "AXRadioButton", title: "Cowork")])
-        XCTAssertEqual(cowork.composer, Selector(role: "AXTextArea", axDescription: "Write your prompt to Claude"))
+        let claude = try s.surface("claude")
+        XCTAssertEqual(claude.nav, [Selector(role: "AXRadioButton", axDescription: "Claude")])
+        XCTAssertEqual(claude.composer, Selector(role: "AXTextArea", axDescription: "Write your prompt to Claude"))
 
         let code = try s.surface("code")
         XCTAssertEqual(code.nav, [Selector(role: "AXRadioButton", axDescription: "Code")])
-        XCTAssertEqual(code.composer.role, "AXTextArea")
+        XCTAssertEqual(code.composer, Selector(role: "AXTextArea", axDescription: "Prompt"))
+    }
+
+    func testRepoSelectorsFileKeepsChatAndCoworkAsAliasesOfClaude() throws {
+        // chat and cowork are the same Claude tab now: existing specs that name
+        // either must still load, and must NOT point at a control that is gone.
+        let s = try repoSelectors()
+        let claude = try s.surface("claude")
+        XCTAssertEqual(try s.surface("chat"), claude)
+        XCTAssertEqual(try s.surface("cowork"), claude)
+
+        let raw = try String(contentsOf: repoSelectorsURL(), encoding: .utf8)
+        XCTAssertFalse(raw.contains("Chat and Cowork"), "the removed mode radio must not be in the shipped file")
+        XCTAssertFalse(raw.contains("\"Cowork\""), "the removed Surface radio must not be in the shipped file")
+    }
+
+    func testSurfaceLookupFallsBackToCanonicalButExplicitEntryWins() throws {
+        let json = """
+        { "surfaces": {
+            "claude": { "nav": [ { "role": "AXRadioButton", "description": "Claude" } ],
+                        "composer": { "role": "AXTextArea", "description": "A" } },
+            "cowork": { "nav": [ { "role": "AXRadioButton", "description": "Custom" } ],
+                        "composer": { "role": "AXTextArea", "description": "B" } }
+        } }
+        """
+        let s = try Selectors.decode(Data(json.utf8))
+        XCTAssertEqual(try s.surface("chat"), try s.surface("claude"), "chat falls back to claude")
+        XCTAssertEqual(try s.surface("cowork").composer.axDescription, "B", "an explicit entry is not shadowed")
+        XCTAssertThrowsError(try s.surface("bogus")) {
+            guard case DriverError.badSelectors = $0 else { return XCTFail("expected badSelectors, got \($0)") }
+        }
+    }
+
+    func testCanonicalSurfaceCollapsesChatAndCoworkOntoClaude() {
+        XCTAssertEqual(SurfaceName.canonical("claude"), "claude")
+        XCTAssertEqual(SurfaceName.canonical("chat"), "claude")
+        XCTAssertEqual(SurfaceName.canonical("cowork"), "claude")
+        XCTAssertEqual(SurfaceName.canonical("code"), "code")
+        XCTAssertEqual(SurfaceName.canonical("bogus"), "bogus")
+    }
+
+    func testNavigationIsSkippedOnlyOnAHopBetweenDifferentAliasesOfOneTab() {
+        // Code -> Chat -> CoWork: the Chat -> CoWork hop is a no-op (same tab).
+        XCTAssertTrue(SurfaceName.needsNavigation(from: nil, to: "code"), "first step always navigates")
+        XCTAssertTrue(SurfaceName.needsNavigation(from: "code", to: "chat"))
+        XCTAssertFalse(SurfaceName.needsNavigation(from: "chat", to: "cowork"))
+        XCTAssertFalse(SurfaceName.needsNavigation(from: "claude", to: "chat"))
+        XCTAssertTrue(SurfaceName.needsNavigation(from: "chat", to: "chat"), "same name: unchanged behaviour")
+        XCTAssertTrue(SurfaceName.needsNavigation(from: "code", to: "code"), "same name: unchanged behaviour")
+        XCTAssertTrue(SurfaceName.needsNavigation(from: "cowork", to: "code"))
+        XCTAssertTrue(SurfaceName.needsNavigation(from: "code", to: "claude"))
     }
 }

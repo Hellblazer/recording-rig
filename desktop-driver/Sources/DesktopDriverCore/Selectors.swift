@@ -56,11 +56,11 @@ public struct Selector: Equatable, Codable {
     }
 }
 
-/// The locators for one surface (Chat / Code / CoWork): the ordered sequence of
+/// The locators for one surface (Claude / Code; chat and cowork alias Claude): the ordered sequence of
 /// elements to press to reach the surface, and the composer text area to set +
 /// submit into. `nav` is a sequence because reaching a surface can take more
-/// than one press (rr-ay1: Chat = top-left "Chat and Cowork" mode radio, then
-/// the composer's "Chat" radio). A legacy single `navButton` key still decodes
+/// than one press (rr-ay1: on 1.46388 Chat was the "Chat and Cowork" mode radio,
+/// then the composer's "Chat" radio; on 18.19841.1 it is the single "Claude" radio). A legacy single `navButton` key still decodes
 /// as a one-element `nav`.
 public struct SurfaceSelectors: Equatable, Codable {
     public let nav: [Selector]
@@ -105,8 +105,11 @@ public struct Selectors: Equatable, Codable {
 
     /// Look up one surface's selectors, failing loud on an unknown surface
     /// rather than silently driving the wrong element.
+    ///
+    /// An explicit entry for `name` wins; otherwise a `chat` / `cowork` name
+    /// falls back to its canonical surface (`claude`, see `SurfaceName`).
     public func surface(_ name: String) throws -> SurfaceSelectors {
-        guard let s = surfaces[name] else {
+        guard let s = surfaces[name] ?? surfaces[SurfaceName.canonical(name)] else {
             throw DriverError.badSelectors("no selectors for surface '\(name)'")
         }
         return s

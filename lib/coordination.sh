@@ -7,10 +7,10 @@
 # dispatch so record.sh's desktop arm calls the same function regardless.
 #
 # Providers (RDR-001 §Technical Design, amended 2026-05-25):
-#   mcp-bridge            — Chat + Code (A1 verified). waitTurnEnd is the EXISTING
+#   mcp-bridge            — Claude (chat, cowork) + Code (A1 verified). waitTurnEnd is the EXISTING
 #                           sentinel_wait_idle watch, unchanged. Supports rig.ask
 #                           gates. The CLI backend never reaches this file.
-#   agent-transcript-tail — CoWork primary + Code recovery. waitTurnEnd tails the
+#   agent-transcript-tail — explicit-override fallback only since GH #57 (was CoWork primary + Code recovery). waitTurnEnd tails the
 #                           per-session Claude-Agent-SDK transcript audit.jsonl
 #                           for an explicit {"type":"result"} turn-end line. No
 #                           rig.ask reaches the VM, so gates are unsupported.
@@ -45,8 +45,11 @@ coordination_provider_for_surface() {
     return 0
   fi
   case "$surface" in
-    chat | code) printf 'mcp-bridge' ;;
-    cowork) printf 'agent-transcript-tail' ;;
+    # claude is the Unified Claude tab (Claude.app 18.19841.1, GH #57); chat and
+    # cowork are aliases of it. All ride the bridge. agent-transcript-tail is no
+    # longer selected by default for any surface (it stays reachable through an
+    # explicit spec `coordination`).
+    claude | chat | cowork | code) printf 'mcp-bridge' ;;
     *)
       echo "coordination: unknown surface '$surface'" >&2
       return 1

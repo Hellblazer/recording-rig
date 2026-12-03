@@ -189,9 +189,11 @@ Surface coordination is provider-polymorphic, resolved per `desktop.surface`:
 
 | Surface | Provider | Turn-end signal | Gates / checkpoints |
 |---|---|---|---|
-| Chat | `mcp-bridge` | `rig_turn_end` in the bridge transcript | full (`rig_ask`, required checkpoints) |
+| Claude (aliases `chat`, `cowork`) | `mcp-bridge` | `rig_turn_end` in the bridge transcript | full (`rig_ask`, required checkpoints) |
 | Code | `mcp-bridge` | same | full |
-| CoWork | `agent-transcript-tail` | first `{"type":"result"}` in the session `audit.jsonl` (after a baseline-epoch guard) | **none** — no `rig.ask` reaches the Linux VM |
+| (explicit `coordination` only) | `agent-transcript-tail` | first `{"type":"result"}` in the session `audit.jsonl` (after a baseline-epoch guard) | **none** — no `rig.ask` reaches the Linux VM |
+
+Since Claude.app 18.19841.1 Chat and Cowork are one "Unified Claude" tab ([docs](https://claude.com/docs/third-party/claude-desktop/unified-claude), GH #57), so `cowork` is an alias of `claude` and rides the bridge like `chat`; before that, CoWork was the `agent-transcript-tail` surface. The `audit.jsonl` path is kept but no default surface selects it.
 
 `mcp-bridge` is a byte-identical passthrough to the CLI idle watch. `agent-transcript-tail` tails `<profile>/local-agent-mode-sessions/<acct>/<org>/local_<sess>/audit.jsonl`; the originally-planned `coworkd-log-tail` was **disproven by a live probe** — `coworkd.log` carries transport lifecycle events but no per-turn signal. Because fallback providers cannot surface `rig.ask` or assert required checkpoints, `record.sh` **preflight-rejects** any spec that puts `gates[]` or `desktop.checkpoints[].required` on a fallback surface, rather than silently dropping them.
 

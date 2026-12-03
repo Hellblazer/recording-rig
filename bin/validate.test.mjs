@@ -260,7 +260,7 @@ test("SKIP_VALIDATE=1 short-circuits the desktop path too", () => {
 test("desktop/cowork: audit.jsonl with a clean result PASSES", () => {
   const dir = sandbox();
   try {
-    const r = run(dir, { backend: "desktop", surface: "cowork" },
+    const r = run(dir, { backend: "desktop", surface: "cowork", coordination: "agent-transcript-tail" },
       { dataName: "audit.jsonl", dataContent: audit(AUDIT_OK) });
     assert.equal(r.code, 0, r.stderr);
   } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -269,7 +269,7 @@ test("desktop/cowork: audit.jsonl with a clean result PASSES", () => {
 test("desktop/cowork: missing {type:result} FAILS (turn never completed)", () => {
   const dir = sandbox();
   try {
-    const r = run(dir, { backend: "desktop", surface: "cowork" },
+    const r = run(dir, { backend: "desktop", surface: "cowork", coordination: "agent-transcript-tail" },
       { dataName: "audit.jsonl", dataContent: audit(AUDIT_OK.filter((e) => e.type !== "result")) });
     assert.equal(r.code, 1);
     assert.match(r.stderr, /no \{type:"result"\} entry/);
@@ -280,7 +280,7 @@ test("desktop/cowork: result.is_error true FAILS (turn ended in error)", () => {
   const dir = sandbox();
   try {
     const ev = [...AUDIT_OK.slice(0, -1), { type: "result", subtype: "error_max_turns", is_error: true }];
-    const r = run(dir, { backend: "desktop", surface: "cowork" },
+    const r = run(dir, { backend: "desktop", surface: "cowork", coordination: "agent-transcript-tail" },
       { dataName: "audit.jsonl", dataContent: audit(ev) });
     assert.equal(r.code, 1);
     assert.match(r.stderr, /turn ended in error/);
@@ -290,7 +290,7 @@ test("desktop/cowork: result.is_error true FAILS (turn ended in error)", () => {
 test("desktop/cowork: must_contain matches the audit transcript text", () => {
   const dir = sandbox();
   try {
-    const r = run(dir, { backend: "desktop", surface: "cowork", validate: { must_contain: ["created notes.txt"] } },
+    const r = run(dir, { backend: "desktop", surface: "cowork", coordination: "agent-transcript-tail", validate: { must_contain: ["created notes.txt"] } },
       { dataName: "audit.jsonl", dataContent: audit(AUDIT_OK) });
     assert.equal(r.code, 0, r.stderr);
   } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -299,7 +299,7 @@ test("desktop/cowork: must_contain matches the audit transcript text", () => {
 test("desktop/cowork: missing must_contain FAILS", () => {
   const dir = sandbox();
   try {
-    const r = run(dir, { backend: "desktop", surface: "cowork", validate: { must_contain: ["NOPE not present"] } },
+    const r = run(dir, { backend: "desktop", surface: "cowork", coordination: "agent-transcript-tail", validate: { must_contain: ["NOPE not present"] } },
       { dataName: "audit.jsonl", dataContent: audit(AUDIT_OK) });
     assert.equal(r.code, 1);
     assert.match(r.stderr, /missing required/);
@@ -309,7 +309,7 @@ test("desktop/cowork: missing must_contain FAILS", () => {
 test("desktop/cowork: must_not_contain present FAILS", () => {
   const dir = sandbox();
   try {
-    const r = run(dir, { backend: "desktop", surface: "cowork", validate: { must_not_contain: ["created notes.txt"] } },
+    const r = run(dir, { backend: "desktop", surface: "cowork", coordination: "agent-transcript-tail", validate: { must_not_contain: ["created notes.txt"] } },
       { dataName: "audit.jsonl", dataContent: audit(AUDIT_OK) });
     assert.equal(r.code, 1);
     assert.match(r.stderr, /forbidden present/);
@@ -322,7 +322,7 @@ test("desktop/cowork: required checkpoints are NOT enforced here (preflight hand
   const dir = sandbox();
   try {
     const r = run(dir,
-      { backend: "desktop", surface: "cowork", desktop: { checkpoints: [{ name: "built", required: true }] } },
+      { backend: "desktop", surface: "cowork", coordination: "agent-transcript-tail", desktop: { checkpoints: [{ name: "built", required: true }] } },
       { dataName: "audit.jsonl", dataContent: audit(AUDIT_OK) });
     assert.equal(r.code, 0, r.stderr);
   } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -342,7 +342,7 @@ test("desktop/cowork: missing audit.jsonl FAILS loud", () => {
   const dir = sandbox();
   try {
     const specPath = join(dir, "spec.json");
-    writeFileSync(specPath, JSON.stringify({ backend: "desktop", surface: "cowork" }));
+    writeFileSync(specPath, JSON.stringify({ backend: "desktop", surface: "cowork", coordination: "agent-transcript-tail" }));
     const r = spawnSync("node", [VALIDATE, specPath, join(dir, "absent-audit.jsonl")], { encoding: "utf8" });
     assert.equal(r.status, 1);
     assert.match(r.stderr, /agent transcript not found/);
@@ -352,7 +352,7 @@ test("desktop/cowork: missing audit.jsonl FAILS loud", () => {
 test("desktop/cowork: must_contain_in_order against the audit transcript text", () => {
   const dir = sandbox();
   try {
-    const r = run(dir, { backend: "desktop", surface: "cowork", validate: { must_contain_in_order: ["tool_use", "result"] } },
+    const r = run(dir, { backend: "desktop", surface: "cowork", coordination: "agent-transcript-tail", validate: { must_contain_in_order: ["tool_use", "result"] } },
       { dataName: "audit.jsonl", dataContent: audit(AUDIT_OK) });
     assert.equal(r.code, 0, r.stderr);
   } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -366,11 +366,31 @@ test("desktop/cowork: the LAST {type:result} decides (a later success after an e
       { type: "assistant", message: { content: [{ type: "text", text: "retrying" }] } },
       { type: "result", subtype: "success", is_error: false, result: "ok" },
     ];
-    const r = run(dir, { backend: "desktop", surface: "cowork" },
+    const r = run(dir, { backend: "desktop", surface: "cowork", coordination: "agent-transcript-tail" },
       { dataName: "audit.jsonl", dataContent: audit(ev) });
     assert.equal(r.code, 0, r.stderr);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+// --- GH #57: Chat and CoWork are one unified Claude tab; all ride the bridge ---
+
+for (const surface of ["claude", "chat", "cowork"]) {
+  test(`desktop/${surface}: validates the bridge transcript (no audit.jsonl, no unrecognized-surface warning)`, () => {
+    const dir = sandbox();
+    try {
+      const spec = {
+        backend: "desktop",
+        surface,
+        desktop: { checkpoints: [{ name: "greeted", required: true }] },
+        validate: { must_contain: ["greeted"] },
+      };
+      const data = transcript([{ tool: "rig_checkpoint", args: { name: "greeted" } }, { tool: "rig_turn_end" }]);
+      const r = run(dir, spec, { dataName: "bridge.jsonl", dataContent: data });
+      assert.equal(r.code, 0, r.stderr);
+      assert.doesNotMatch(r.stderr, /unrecognized surface/);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+}
 
 // --- rr-u07: multi-surface steps[] validation target (mirrors record.sh USED_BRIDGE) ---
 
@@ -388,7 +408,7 @@ test("desktop/multi-surface: a steps[] spec with bridge steps validates the brid
       validate: { must_contain: ["wrote-shared", "narrated"] },
     };
     // The bridge transcript carries the two bridge steps' checkpoints + turn-ends
-    // (CoWork drops the bridge tools, so it contributes none).
+    // (Chat and CoWork are the same Claude tab now: both ride the bridge, GH #57).
     const data = transcript([
       { tool: "rig_checkpoint", args: { name: "wrote-shared" } },
       { tool: "rig_turn_end" },
@@ -400,13 +420,13 @@ test("desktop/multi-surface: a steps[] spec with bridge steps validates the brid
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("desktop/multi-surface: an all-cowork steps[] spec validates the audit transcript, not the bridge", () => {
+test("desktop/multi-surface: an all-agent-transcript-tail steps[] spec validates the audit transcript, not the bridge", () => {
   const dir = sandbox();
   try {
     // No bridge step => validate.mjs must read the audit.jsonl, NOT bridge-validate
     // it (which would fail 'last call must be rig_turn_end'). A steps[] spec has no
     // top-level surface to fall back to, so this locks the USED_BRIDGE mirror.
-    const spec = { backend: "desktop", steps: [{ surface: "cowork", command: "a" }, { surface: "cowork", command: "b" }] };
+    const spec = { backend: "desktop", coordination: "agent-transcript-tail", steps: [{ surface: "cowork", command: "a" }, { surface: "cowork", command: "b" }] };
     const r = run(dir, spec, { dataName: "audit.jsonl", dataContent: audit(AUDIT_OK) });
     assert.equal(r.code, 0, r.stderr);
   } finally { rmSync(dir, { recursive: true, force: true }); }

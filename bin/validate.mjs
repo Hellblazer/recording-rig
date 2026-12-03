@@ -16,11 +16,12 @@
 //
 // Desktop has two transcript sources, chosen by the surface's coordination
 // provider (mirrors lib/coordination.sh):
-//   - mcp-bridge (Chat/Code): the bridge transcript. Every required:true
+//   - mcp-bridge (Claude/Code; chat and cowork alias claude): the bridge transcript. Every required:true
 //     checkpoint (spec.desktop.checkpoints[]) must appear in spec-declared order
 //     (matched against rig_checkpoint entries by args.name); the last call must
 //     be rig_turn_end.
-//   - agent-transcript-tail (CoWork): the Agent-SDK transcript audit.jsonl. The
+//   - agent-transcript-tail (only via an explicit spec.coordination now; it was
+//     the CoWork default before GH #57): the Agent-SDK transcript audit.jsonl. The
 //     bridge tools are dropped here, so turn-end is the explicit {"type":"result"}
 //     line (a clean close requires is_error !== true); required checkpoints are
 //     rejected at preflight (rr-2pp.5.4), so only must_* text modes apply.
@@ -81,19 +82,19 @@ function cleanCast(s) {
 
 // Desktop coordination provider for one surface — mirrors lib/coordination.sh
 // coordination_provider_for_surface (the RDR-locked map): an explicit
-// spec.coordination wins; otherwise cowork -> agent-transcript-tail, chat/code ->
-// mcp-bridge.
+// spec.coordination wins; otherwise every surface -> mcp-bridge. claude is the
+// Unified Claude tab (18.19841.1, GH #57); chat and cowork are aliases of it, so
+// cowork no longer maps to agent-transcript-tail.
 function providerFor(surface, coordination) {
   const explicit = coordination ?? "auto";
   if (explicit && explicit !== "auto") return explicit;
-  if (surface === "cowork") return "agent-transcript-tail";
-  // chat/code -> mcp-bridge. An unrecognized surface defaults to mcp-bridge:
+  // An unrecognized surface defaults to mcp-bridge:
   // acceptable because record.sh's preflight resolves+validates the surface via
   // coordination_provider_for_surface (which fails loud) before launch. But warn
   // here so a spec that somehow reaches the validator with a bad surface is not
   // silently bridge-validated — and so this map can't silently drift from the
   // bash one without a signal.
-  if (surface !== "chat" && surface !== "code") {
+  if (!["claude", "chat", "cowork", "code"].includes(surface)) {
     console.error(`[validate] WARN: unrecognized surface '${surface}' — defaulting to mcp-bridge validation`);
   }
   return "mcp-bridge";

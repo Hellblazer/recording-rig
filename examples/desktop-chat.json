@@ -1,7 +1,7 @@
 {
   "session": "rig-example-desktop-chat",
   "backend": "desktop",
-  "surface": "chat",
+  "surface": "claude",
   "agent": {
     "command": "Reply with a one-sentence friendly greeting."
   },

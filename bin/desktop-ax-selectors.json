@@ -1,9 +1,8 @@
 {
   "surfaces": {
-    "chat": {
+    "claude": {
       "nav": [
-        { "role": "AXRadioButton", "description": "Chat and Cowork" },
-        { "role": "AXRadioButton", "title": "Chat" }
+        { "role": "AXRadioButton", "description": "Claude" }
       ],
       "composer": { "role": "AXTextArea", "description": "Write your prompt to Claude" }
     },
@@ -12,13 +11,6 @@
         { "role": "AXRadioButton", "description": "Code" }
       ],
       "composer": { "role": "AXTextArea", "description": "Prompt" }
-    },
-    "cowork": {
-      "nav": [
-        { "role": "AXRadioButton", "description": "Chat and Cowork" },
-        { "role": "AXRadioButton", "title": "Cowork" }
-      ],
-      "composer": { "role": "AXTextArea", "description": "Write your prompt to Claude" }
     }
   }
 }
