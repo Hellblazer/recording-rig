@@ -178,17 +178,17 @@ Surfaces. Claude.app merged Chat and Cowork into one tab, "Unified Claude" ([doc
 
 What a live run on 18.19841.1 (Claude-Rig profile, `desktopHome` unset) showed: the `Claude` radio and the `Write your prompt to Claude` composer resolved, `rig_checkpoint` and `rig_turn_end` reached the bridge in both runs (a chat tutorial and a file task), the validator passed on the tutorial run (the file-task run failed only on a `must_contain` that cannot match on the bridge route; that assertion has since been removed from the spec and the run has not been repeated), a file task raised no folder picker or permission dialog (the file lived in the session's cloud workspace), and no `audit.jsonl` was written. That is one run each, not a repeated-run result; RDR-001's intermittent bridge-drop finding (the `remoteMcpServersConfig` race) is kept as history for pre-Unified builds and has not been re-measured. **Not verified:** a Code → Claude hop, `rig_ask` gates on the `claude` surface, a second step in the same tab, and repeated runs.
 
-This targets Claude.app **18.19841.1** (the build the selectors were read from). Earlier builds are not supported by the shipped files: see the CHANGELOG for what they need. The recordings below predate Unified Claude, so their Chat and CoWork labels are historical.
+This targets Claude.app **18.19841.1** (the build the selectors were read from). Earlier builds are not supported by the shipped files: see the CHANGELOG for what they need. The `claude` recordings below (a greeting and a file task) were re-recorded on 18.19841.1 and cropped to the conversation; the Code recording predates Unified Claude (Code on 18.19841.1 is GH #59).
 
-**Chat** (`mcp-bridge`; now the `claude` surface):
+**Claude, greeting** (`examples/desktop-chat.json`, `mcp-bridge`):
 
 ![desktop chat surface](docs/assets/desktop-chat.gif)
 
-**Code** (`mcp-bridge`, working in a trusted folder):
+**Code** (`mcp-bridge`, working in a trusted folder; pre-Unified recording):
 
 ![desktop code surface](docs/assets/desktop-code.gif)
 
-**CoWork** (`agent-transcript-tail` then; now the `claude` surface on the bridge):
+**Claude, file task** (`examples/desktop-cowork.json`, `mcp-bridge`; the file lives in the session's cloud workspace):
 
 ![desktop cowork surface](docs/assets/desktop-cowork.gif)
 
@@ -286,9 +286,10 @@ Desktop-specific behavior:
   git history, plus `coordination: "agent-transcript-tail"` in a CoWork spec, since `cowork` no
   longer defaults to it (GH #57).
 
-A one-turn Chat tutorial that explains the backend from inside the app, recorded with
-[`test-runs/tutorial-desktop-chat.json`](test-runs/tutorial-desktop-chat.json) (three ordered
-checkpoints, then `rig_turn_end`):
+A one-turn tutorial on the `claude` surface that explains the backend from inside the app, recorded on
+18.19841.1 with [`test-runs/tutorial-desktop-chat.json`](test-runs/tutorial-desktop-chat.json): the
+model writes all three sections in one block, then calls the three checkpoints in order and
+`rig_turn_end` (calling a tool between sections made the app show a section twice):
 
 ![desktop chat tutorial](docs/assets/desktop-tutorial.gif)
 

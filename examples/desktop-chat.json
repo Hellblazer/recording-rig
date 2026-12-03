@@ -7,11 +7,18 @@
   },
   "desktop": {
     "checkpoints": [
-      { "name": "greeted", "required": true }
+      {
+        "name": "greeted",
+        "required": true
+      }
     ],
-    "render": { "crop": { "left": "22%" } }
+    "render": {
+      "crop": {
+        "left": "22%"
+      }
+    }
   },
-  "system_prompt_prologue": "First, load the Recording Rig Bridge tools (rig_checkpoint, rig_turn_end) so they are available. Then write your greeting, immediately call the rig_checkpoint tool with name \"greeted\", and as your final step call the rig_turn_end tool.",
+  "system_prompt_prologue": "First, load the Recording Rig Bridge tools (rig_checkpoint, rig_turn_end) so they are available; say nothing about it. Then write your greeting once. Only after the greeting is written, call the rig_checkpoint tool with name \"greeted\" and then the rig_turn_end tool, and write nothing more. Never mention checkpoints or tools in the reply.",
   "gates": [],
   "validate": {
     "must_not_contain": []

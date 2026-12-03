@@ -7,6 +7,15 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- **README Desktop GIFs re-recorded on Claude.app 18.19841.1** (tutorial, Claude greeting, Claude
+  file task), cropped to the conversation with `desktop.render.crop`. The tutorial and example
+  prompts now have the model write its reply first and call the bridge tools after it, with nothing
+  said about loading them: calling `rig_checkpoint` between sections made the app show a section
+  twice. The Code and tiers GIFs are still pre-Unified: Code on 18.19841.1 opens the last-used
+  folder and has no bridge tools (GH #59).
+
 ### Added
 
 - **`desktop.render.crop`: crop the Desktop `.mp4` and `.gif` to the conversation.** Optional insets
